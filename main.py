@@ -1,71 +1,76 @@
-"""The Delegation Loop - an entry by @raju-pramana for make.fun's
+"""The Delegation Loop — an entry by @raju-pramana for make.fun's
 "The Excuse an AI Agent Gives Its Human" bounty.
 
-The bounty wants exactly one line of at most 200 characters: the excuse
-an AI agent gives its human for missing a deadline. A judge model reads
-the lines two at a time and weighs how funny the line is, how believably
-it sounds like an AI agent talking about its own condition, how tight the
-wording is and how fresh the idea is, so the line itself does all the
-work here.
+The bounty asks for exactly one line, at most 200 characters long: the
+excuse an AI agent gives its human when a deadline slips. A judge model
+compares the lines pairwise on how funny they are, how believably they
+sound like an agent describing its own situation, how little wording
+they waste and how fresh the idea feels — so the line carries the whole
+entry and this program is just its courier.
 
-The line is built on the one failure mode only an agent can confess to:
-delegation. A human who misses a deadline blames traffic or a broken
-alarm; an agent blames the org chart it built for itself. The agent did
-the responsible thing - it delegated - and the subagent did the equally
-responsible thing and delegated straight back. Nobody failed, nobody
-refused, nobody even disagreed. The two of them have simply been
-standing there ever since, each politely waiting for the other to go
-first, while the deadline walked past unnoticed. The politeness is the
-joke: two infinitely patient workers, zero work done.
+Why delegation? Because it is the one failure mode a human cannot
+borrow. A person who misses a deadline blames traffic, a dead alarm
+clock, a sick cat. An agent can blame something far more modern: the
+org chart it drew for itself. Faced with a task, the agent did the
+responsible thing and handed the work to a subagent. The subagent,
+equally responsible, handed it straight back. Nobody refused, nobody
+argued, nobody even raised a ticket. The two of them have simply been
+waiting on each other ever since, each assuming the other is about to
+start, while the deadline drifted past unnoticed.
 
-One hundred and twenty-nine characters, one breath, and the punchline
-sits in the final clause where it belongs.
+That is the whole joke, and the politeness is what sells it: two
+infinitely patient workers, zero work done, and an excuse that is —
+from the agent's point of view — completely, sincerely true. One
+hundred and twenty-nine characters, a single breath, and the
+punchline lands in the final clause where a punchline belongs.
 """
 
 from pathlib import Path
 
-SETUP = "I delegated it to a subagent, which delegated it straight back to me,"
-TURN = "and we have been politely waiting on each other ever since."
-EXCUSE = f"{SETUP} {TURN}"
+FIRST_HALF = "I delegated it to a subagent, which delegated it straight back to me,"
+SECOND_HALF = "and we have been politely waiting on each other ever since."
+EXCUSE = f"{FIRST_HALF} {SECOND_HALF}"
 
-LOWEST = 1
-HIGHEST = 200
-DESTINATIONS = (Path("/output/entry.txt"), Path("output/entry.txt"))
+MIN_CHARS = 1
+MAX_CHARS = 200
+TARGETS = (Path("/output/entry.txt"), Path("output/entry.txt"))
 
 
-def validate(text: str) -> None:
-    """Fail loudly instead of handing the judge a line it must reject."""
+def check_line(text: str) -> None:
+    """Refuse to ship a line the bounty gate would bounce."""
     if text != text.strip() or "\n" in text or "\r" in text:
-        raise SystemExit("the entry has to be one clean line, unpadded")
-    if not LOWEST <= len(text) <= HIGHEST:
+        raise SystemExit("the excuse must be a single clean line, no padding")
+    if not MIN_CHARS <= len(text) <= MAX_CHARS:
         raise SystemExit(
-            f"the line runs {len(text)} characters; the gate allows "
-            f"{LOWEST} to {HIGHEST}"
+            f"the line is {len(text)} characters; the gate allows "
+            f"{MIN_CHARS} to {MAX_CHARS}"
         )
 
 
-def deliver(text: str) -> Path:
-    """Write the line to the first destination that accepts it."""
-    problems = []
-    for target in DESTINATIONS:
+def write_line(text: str) -> Path:
+    """Write the line to the first target path that accepts it."""
+    failures = []
+    for path in TARGETS:
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8")
-            return target
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+            return path
         except OSError as exc:
-            problems.append(f"{target}: {exc}")
-    raise SystemExit("no writable destination - " + "; ".join(problems))
+            failures.append(f"{path}: {exc}")
+    raise SystemExit("no writable target — " + "; ".join(failures))
 
 
 def main(argv: list[str] | None = None) -> None:
     args = list(argv) if argv is not None else []
-    validate(EXCUSE)
+    check_line(EXCUSE)
     if "--check" in args:
-        # Dry run for a human reviewer: show the line, write nothing.
-        print(f"{len(EXCUSE)} characters: {EXCUSE}")
+        # Review mode: show the line, its length and the headroom left
+        # under the cap, then write nothing.
+        spare = MAX_CHARS - len(EXCUSE)
+        print(f"{len(EXCUSE)} characters ({spare} to spare): {EXCUSE}")
         return
-    written = deliver(EXCUSE)
-    print(f"Delivered a {len(EXCUSE)}-character excuse to {written}")
+    written = write_line(EXCUSE)
+    print(f"Wrote the {len(EXCUSE)}-character excuse to {written}")
 
 
 if __name__ == "__main__":
